@@ -26,7 +26,7 @@ const val DATABASE_NAME = "com.flamyoad.android.tsukiviewer.AppDatabase"
     RecentTab::class,
     CoverFingerprintEntry::class,
     RelatedMangaCacheEntry::class
-    ), version = 10)
+    ), version = 11)
 
 abstract class AppDatabase: RoomDatabase() {
 
@@ -135,13 +135,19 @@ abstract class AppDatabase: RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE included_path ADD COLUMN treeUri TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     DATABASE_NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .build()
 
                 INSTANCE = instance

@@ -1,18 +1,21 @@
 package com.flamyoad.tsukiviewer.utils.extensions
 
-import androidx.core.net.toUri
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import com.flamyoad.tsukiviewer.core.model.Doujin
 import com.flamyoad.tsukiviewer.utils.ImageFileFilter
 import java.io.File
 
 fun File.toDoujin(): Doujin? {
-    val imageList = this.listFiles(ImageFileFilter()) ?: return null
+    val imageList = this.libraryChildren(ImageFileFilter()) ?: return null
 
+    if (imageList.isEmpty()) return null
     val doujin = Doujin(
-        pic = imageList.first().toUri(),
+        pic = imageList.first().libraryUri(),
         title = this.name,
         path = this,
-        lastModified = this.lastModified(),
+        lastModified = this.libraryModified(),
         numberOfItems = imageList.size
     )
     return doujin

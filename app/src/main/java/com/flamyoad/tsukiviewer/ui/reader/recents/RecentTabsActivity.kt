@@ -1,5 +1,7 @@
 package com.flamyoad.tsukiviewer.ui.reader.recents
 
+import androidx.activity.addCallback
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -48,6 +50,7 @@ class RecentTabsActivity : LockableActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityRecentTabsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this) { handleBack() }
 
         val initialId = savedInstanceState?.getLong(CHOSEN_TAB_ID, NO_TAB)
             ?: intent.getLongExtra(ACTIVE_TAB_ID, NO_TAB)
@@ -63,7 +66,7 @@ class RecentTabsActivity : LockableActivity() {
 
         binding.toolbar.apply {
             setNavigationContentDescription(R.string.reader_tabs_back)
-            setNavigationOnClickListener { onBackPressed() }
+            setNavigationOnClickListener { handleBack() }
             inflateMenu(R.menu.reader_tabs)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
@@ -89,7 +92,7 @@ class RecentTabsActivity : LockableActivity() {
         super.onStop()
     }
 
-    override fun onBackPressed() {
+    private fun handleBack() {
         if (!changingTabs) returnToReader(activeTabId)
     }
 

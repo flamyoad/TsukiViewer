@@ -1,5 +1,8 @@
 package com.flamyoad.tsukiviewer.core.utils
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryStream
+import com.flamyoad.tsukiviewer.core.storage.decodeLibraryBitmap
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
@@ -11,12 +14,17 @@ suspend fun findWideImagePaths(paths: List<String>): Set<String> = withContext(D
     paths.filterTo(mutableSetOf()) { path ->
         ensureActive()
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
+        val image = java.io.File(path)
+        image.decodeLibraryBitmap(bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@filterTo false
 
         val orientation = if (bounds.outMimeType == "image/jpeg") {
             try {
-                ExifInterface(path).getAttributeInt(
+                val exif = if (LibraryFiles.usesTrees) {
+                    if (android.os.Build.VERSION.SDK_INT < 24) return@filterTo bounds.outWidth >= 1.4f * bounds.outHeight
+                    image.libraryStream().use { ExifInterface(it) }
+                } else ExifInterface(path)
+                exif.getAttributeInt(
                     ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
                 )
             } catch (_: IOException) {

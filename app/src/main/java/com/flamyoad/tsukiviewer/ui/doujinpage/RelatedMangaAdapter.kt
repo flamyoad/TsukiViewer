@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.ui.doujinpage
 
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
@@ -29,7 +30,7 @@ internal class RelatedMangaAdapter(
         with(holder.binding) {
             title.text = match.title
             reason.setText(match.reason.label)
-            images.load(match.cover).into(cover)
+            images.load(match.cover.libraryUri()).into(cover)
             root.setOnClickListener { open(match) }
         }
     }

@@ -1,5 +1,9 @@
 package com.flamyoad.tsukiviewer.ui.reader
 
+import com.flamyoad.tsukiviewer.core.storage.librarySize
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
+import com.flamyoad.tsukiviewer.core.storage.libraryStream
+import com.flamyoad.tsukiviewer.core.storage.decodeLibraryBitmap
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -64,7 +68,7 @@ class ReaderPageImageView(context: Context, attrs: AttributeSet) :
             isClickable = false
         }
         updatePlaybackDescription()
-        val source = ImageSource.uri(Uri.fromFile(file))
+        val source = ImageSource.uri(file.libraryUri())
         if (gifFile != null) {
             setBitmapDecoderFactory { ImageDecoder { _, _ -> decodeGifPreview(file) } }
             source.tilingDisabled()
@@ -76,7 +80,7 @@ class ReaderPageImageView(context: Context, attrs: AttributeSet) :
 
     private fun decodeGifPreview(file: File): Bitmap {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, options)
+        file.decodeLibraryBitmap(options)
         val width = options.outWidth
         val height = options.outHeight
         if (width <= 0 || height <= 0 || width.toLong() * height > MAX_PREVIEW_SOURCE_PIXELS) {
@@ -84,7 +88,7 @@ class ReaderPageImageView(context: Context, attrs: AttributeSet) :
         }
         options.inSampleSize = sampleSize(width, height)
         options.inJustDecodeBounds = false
-        return BitmapFactory.decodeFile(file.path, options)
+        return file.decodeLibraryBitmap(options)
             ?: throw IOException("Could not decode GIF preview")
     }
 
@@ -203,10 +207,10 @@ class ReaderPageImageView(context: Context, attrs: AttributeSet) :
 
     private suspend fun readSafeGif(file: File): ByteBuffer? {
         try {
-            val size = file.length()
+            val size = file.librarySize()
             if (size !in 13L..MAX_GIF_BYTES) return null
             val bytes = ByteArray(size.toInt())
-            DataInputStream(file.inputStream().buffered()).use { stream ->
+            DataInputStream(file.libraryStream().buffered()).use { stream ->
                 var offset = 0
                 while (offset < bytes.size) {
                     currentCoroutineContext().ensureActive()

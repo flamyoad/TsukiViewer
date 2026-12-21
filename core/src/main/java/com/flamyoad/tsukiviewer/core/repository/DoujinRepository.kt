@@ -1,10 +1,13 @@
 package com.flamyoad.tsukiviewer.core.repository
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.app.Application
 import android.content.ContentResolver
 import android.provider.MediaStore
 import androidx.core.content.ContentResolverCompat
-import androidx.core.net.toUri
 import com.flamyoad.tsukiviewer.core.db.dao.DoujinDetailsDao
 import com.flamyoad.tsukiviewer.core.db.dao.IncludedPathDao
 import com.flamyoad.tsukiviewer.core.model.Doujin
@@ -64,7 +67,7 @@ class DoujinRepository(
                 val containsKeywordJap = item.fullTitleJapanese.contains(keyword)
 
                 if (containsKeywordEnglish || containsKeywordJap) {
-                    emit(item.absolutePath.toDoujin() ?: return@flow)
+                    emit(item.absolutePath.toDoujin() ?: continue)
                 }
             }
 
@@ -72,7 +75,7 @@ class DoujinRepository(
             val doujinDetailItems = doujinDetailsDao.findByTitle(keyword)
 
             for (item in doujinDetailItems) {
-                emit(item.absolutePath.toDoujin() ?: return@flow)
+                emit(item.absolutePath.toDoujin() ?: continue)
             }
 
         } else if (tags.isNotBlank() && keyword.isBlank()) { // Search using tags only
@@ -85,13 +88,19 @@ class DoujinRepository(
             }
 
             for (item in doujinDetailItems) {
-                emit(item.absolutePath.toDoujin() ?: return@flow)
+                emit(item.absolutePath.toDoujin() ?: continue)
             }
         }
     }
 
     private fun searchFromFileExplorer(keyword: String): Flow<Doujin> = flow {
         val includedDirs = pathDao.getAllBlocking()
+        if (LibraryFiles.usesTrees) {
+            for (dir in discoverLibraryCovers(includedDirs).keys) {
+                if (dir.name.contains(keyword, ignoreCase = true)) emit(dir.toDoujin() ?: continue)
+            }
+            return@flow
+        }
         for (dir in includedDirs) {
             val pathName = dir.toString()
 
@@ -133,14 +142,14 @@ class DoujinRepository(
                 if (idSet.add(parentId)) {
                     val doujinDir = File(fullPath)
 
-                    val imageList = doujinDir.listFiles(ImageFileFilter())
+                    val imageList = doujinDir.libraryChildren(ImageFileFilter())
 
                     if (!imageList.isNullOrEmpty()) {
                         val doujin = Doujin(
-                            pic = imageList.first().toUri(),
+                            pic = imageList.first().libraryUri(),
                             title = doujinDir.name,
                             path = doujinDir,
-                            lastModified = doujinDir.lastModified(),
+                            lastModified = doujinDir.libraryModified(),
                             numberOfItems = imageList.size
                         )
                         emit(doujin)

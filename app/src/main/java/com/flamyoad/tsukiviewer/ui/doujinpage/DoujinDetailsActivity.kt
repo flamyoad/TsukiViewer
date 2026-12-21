@@ -1,5 +1,7 @@
 package com.flamyoad.tsukiviewer.ui.doujinpage
 
+import androidx.activity.addCallback
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -36,6 +38,7 @@ class DoujinDetailsActivity : LockableActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDoujinDetailsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this) { handleBackPress() }
 
         val dirPath = intent.getStringExtra(LocalDoujinsAdapter.DOUJIN_FILE_PATH) ?: ""
         viewModel.scanForImages(dirPath)
@@ -60,11 +63,6 @@ class DoujinDetailsActivity : LockableActivity() {
                 finish()
             }
         })
-    }
-
-    override fun onBackPressed() {
-        super.onBackPressed()
-        handleBackPress()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

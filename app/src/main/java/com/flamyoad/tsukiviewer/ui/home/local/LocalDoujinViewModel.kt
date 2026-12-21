@@ -1,12 +1,17 @@
 package com.flamyoad.tsukiviewer.ui.home.local
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryDirectory
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
+import com.flamyoad.tsukiviewer.core.storage.libraryBooks
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
-import androidx.core.net.toUri
 import androidx.lifecycle.*
 import com.flamyoad.tsukiviewer.MyApplication
 import com.flamyoad.tsukiviewer.core.model.BookmarkGroup
@@ -78,6 +83,8 @@ class LocalDoujinViewModel @Inject constructor(
 
     val bookmarkGroupTickStatus = hashMapOf<String, Boolean>()
 
+    private var scannedGeneration = -1L
+
     init {
         initDoujinList()
         viewModelScope.launch(Dispatchers.IO) {
@@ -97,7 +104,22 @@ class LocalDoujinViewModel @Inject constructor(
         }
     }
 
+    fun rescan() {
+        if (!LibraryFiles.usesTrees) return
+        LibraryFiles.refresh()
+        RelatedMangaRepository.invalidateLibrary()
+        loadingJob?.cancel()
+        loadDoujinsFromDir()
+    }
+
     fun reloadDoujins() {
+        if (LibraryFiles.usesTrees) {
+            if (scannedGeneration != LibraryFiles.generation) {
+                loadingJob?.cancel()
+                loadDoujinsFromDir()
+            }
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val directoriesFromDb = metadataRepo.pathDao.getAllBlocking()
 
@@ -113,12 +135,28 @@ class LocalDoujinViewModel @Inject constructor(
 
     private fun loadDoujinsFromDir() {
         loadingJob = viewModelScope.launch {
+            scannedGeneration = LibraryFiles.generation
             isLoading.value = true
 
             withContext(Dispatchers.IO) {
                 includedDirectories = metadataRepo.pathDao.getAllBlocking()
                 val previousLibrary = (app as MyApplication).fullDoujinList
                     ?.associate { it.path to it.lastModified }
+
+                if (LibraryFiles.usesTrees) {
+                    val books = libraryBooks(includedDirectories)
+                    withContext(Dispatchers.Main) {
+                        doujinListBuffer = books.toMutableList()
+                        doujinList.value = doujinListBuffer
+                        (app as MyApplication).fullDoujinList = doujinListBuffer
+                        if (previousLibrary != books.associate { it.path to it.lastModified }) {
+                            RelatedMangaRepository.invalidateLibrary(AppDatabase.getInstance(app))
+                        }
+                        isLoading.value = false
+                        if (shouldSendDirsToService) enqueueDirs()
+                    }
+                    return@withContext
+                }
 
                 // Clears doujins from directories previously included, but are now removed by the user
                 if (doujinListBuffer.isNotEmpty()) {
@@ -157,16 +195,16 @@ class LocalDoujinViewModel @Inject constructor(
      * Recursive method to search for directories & sub-directories
      */
     private suspend fun walk(currentDir: File, parentDir: File) {
-        if (currentDir.isDirectory) {
-            val fileList = currentDir.listFiles() ?: return
+        if (currentDir.libraryDirectory) {
+            val fileList = currentDir.libraryChildren() ?: return
             val imageList = fileList.filter { f -> f.extension in imageExtensions }
 
             if (imageList.isNotEmpty()) {
 
-                val coverImage = imageList.first().toUri()
+                val coverImage = imageList.first().libraryUri()
                 val title = currentDir.name
                 val numberOfImages = imageList.size
-                val lastModified = currentDir.lastModified()
+                val lastModified = currentDir.libraryModified()
 
                 val doujin = Doujin(
                     coverImage,

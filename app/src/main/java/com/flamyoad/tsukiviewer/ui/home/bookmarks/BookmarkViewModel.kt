@@ -1,8 +1,10 @@
 package com.flamyoad.tsukiviewer.ui.home.bookmarks
 
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.app.Application
 import android.net.Uri
-import androidx.core.net.toUri
 import androidx.lifecycle.*
 import com.flamyoad.tsukiviewer.MyApplication
 import com.flamyoad.tsukiviewer.core.model.BookmarkGroup
@@ -167,8 +169,8 @@ class BookmarkViewModel @Inject constructor(
             return doujin?.pic ?: Uri.EMPTY
 
         } else {
-            val images = dir.listFiles(ImageFileFilter())
-            return images?.firstOrNull()?.toUri() ?: Uri.EMPTY
+            val images = dir.libraryChildren(ImageFileFilter())
+            return images?.firstOrNull()?.libraryUri() ?: Uri.EMPTY
         }
     }
 
@@ -265,12 +267,12 @@ class BookmarkViewModel @Inject constructor(
         }
 
         //  If not found, then we have to use Java File api
-        val imageList = dir.listFiles(ImageFileFilter())
+        val imageList = dir.libraryChildren(ImageFileFilter())
 
-        val coverImage = imageList?.firstOrNull()?.toUri() ?: Uri.EMPTY
+        val coverImage = imageList?.firstOrNull()?.libraryUri() ?: Uri.EMPTY
         val title = dir.name
         val numberOfImages = imageList?.size ?: 0
-        val lastModified = dir.lastModified()
+        val lastModified = dir.libraryModified()
 
         val doujin = Doujin(coverImage, title, numberOfImages, lastModified, dir)
 

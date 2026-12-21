@@ -139,10 +139,15 @@ class LocalDoujinsFragment : BaseFragment(),
         super.onCreateOptionsMenu(menu, inflater)
         menu.clear()
         inflater.inflate(R.menu.menu_local_doujins, menu)
+        menu.findItem(R.id.action_refresh).isVisible = com.flamyoad.tsukiviewer.USE_SAF
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_refresh -> {
+                viewModel.rescan()
+                return true
+            }
             R.id.action_search_local -> {
                 openSearchActivity()
             }

@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
 import android.app.Application
 import android.os.StrictMode
 import android.os.StrictMode.VmPolicy
@@ -32,6 +33,11 @@ class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         
+        if (USE_SAF) {
+            val db = com.flamyoad.tsukiviewer.core.db.AppDatabase.getInstance(this)
+            LibraryFiles.useTrees(contentResolver, db.includedFolderDao())
+        }
+
         // Initialize Dagger
         appComponent = DaggerAppComponent.builder()
             .appModule(AppModule(this))
@@ -48,6 +54,7 @@ class MyApplication : Application() {
 
         When passing file:// uri, the third party app is free to access every file inside the directory
         */
+        if (USE_SAF) return
         val builder = VmPolicy.Builder()
         StrictMode.setVmPolicy(builder.build())
     }

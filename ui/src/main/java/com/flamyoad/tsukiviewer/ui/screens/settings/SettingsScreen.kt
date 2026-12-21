@@ -262,15 +262,15 @@ fun SettingsScreen(
                 SettingsCategory(title = "General", icon = Icons.Default.Tune) {
                     if (onAppLockChange != null) {
                         SwitchPreference(
-                            title = stringResource(R.string.app_lock),
-                            summary = stringResource(R.string.app_lock_summary),
+                            title = stringResource(com.flamyoad.tsukiviewer.core.R.string.app_lock),
+                            summary = stringResource(com.flamyoad.tsukiviewer.core.R.string.app_lock_summary),
                             checked = appLockEnabled,
                             onCheckedChange = onAppLockChange
                         )
                     }
                     if (onAppLockTimeoutClick != null) {
                         ClickablePreference(
-                            title = stringResource(R.string.app_lock_timeout),
+                            title = stringResource(com.flamyoad.tsukiviewer.core.R.string.app_lock_timeout),
                             summary = appLockTimeoutLabel,
                             onClick = onAppLockTimeoutClick
                         )

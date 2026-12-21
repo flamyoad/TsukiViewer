@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.adapter
 
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
@@ -69,7 +70,7 @@ class RecentTabsAdapter(
             binding.closeTab.setOnClickListener { onClose(tab) }
 
             Glide.with(binding.imgScreenshot)
-                .load(tab.thumbnail)
+                .load(tab.thumbnail.libraryUri())
                 .centerCrop()
                 .into(binding.imgScreenshot)
         }

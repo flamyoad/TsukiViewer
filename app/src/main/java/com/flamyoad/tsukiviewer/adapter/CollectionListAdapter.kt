@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.adapter
 
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -166,7 +167,7 @@ class CollectionListAdapter(
             val thumbnail = item.collection.coverPhoto
             if (thumbnail != File("")) {
                 Glide.with(itemView.context)
-                    .load(thumbnail)
+                    .load(thumbnail.libraryUri())
                     .into(coverImage)
                 coverImage.visibility = View.VISIBLE
                 imagePlaceHolder.visibility = View.INVISIBLE
@@ -229,7 +230,7 @@ class CollectionListAdapter(
             val thumbnail = item.collection.coverPhoto
             if (thumbnail != File("")) {
                 Glide.with(itemView.context)
-                    .load(thumbnail)
+                    .load(thumbnail.libraryUri())
                     .into(imgThumbnail)
                 imgThumbnail.visibility = View.VISIBLE
                 imagePlaceHolder.visibility = View.INVISIBLE

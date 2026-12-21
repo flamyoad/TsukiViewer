@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.ui.reader.recents
 
+import com.flamyoad.tsukiviewer.core.storage.libraryFile
 import androidx.lifecycle.ViewModel
 import com.flamyoad.tsukiviewer.core.db.dao.RecentTabDao
 import com.flamyoad.tsukiviewer.core.model.RecentTab
@@ -32,7 +33,7 @@ class RecentTabsViewModel @Inject constructor(
     }
 
     suspend fun open(book: RecentTab): Long? = withContext(Dispatchers.IO) {
-        if (!book.thumbnail.isFile) return@withContext null
+        if (!book.thumbnail.libraryFile) return@withContext null
         recentTabDao.open(book)
     }
 }

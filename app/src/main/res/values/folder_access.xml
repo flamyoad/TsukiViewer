@@ -1,0 +1,13 @@
+<resources>
+    <string name="tree_connected">%1$s\nConnected</string>
+    <string name="tree_reconnect">%1$s\nTap to reconnect or choose a subfolder</string>
+    <string name="tree_title">Reconnect your library</string>
+    <string name="tree_message">Choose each saved folder to restore access to its books. If Android blocks a parent folder, select its subfolders one at a time. Unavailable books keep their bookmarks and tags.</string>
+    <string name="tree_manage">Choose folders</string>
+    <string name="tree_later">Later</string>
+    <string name="tree_failed">Could not keep access. Choose a readable folder and try again.</string>
+    <string name="tree_confirm">Connect %1$s to the saved library at %2$s? Books will match by their paths within the folder.</string>
+    <string name="tree_new">Add separately</string>
+    <string name="tree_connect">Connect</string>
+    <string name="tree_refresh">Rescan folders</string>
+</resources>

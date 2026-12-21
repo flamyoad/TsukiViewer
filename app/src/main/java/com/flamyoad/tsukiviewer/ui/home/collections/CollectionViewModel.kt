@@ -1,11 +1,13 @@
 package com.flamyoad.tsukiviewer.ui.home.collections
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryBooks
 import android.app.Application
 import android.content.ContentResolver
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContentResolverCompat
-import androidx.core.net.toFile
 import androidx.lifecycle.*
 import com.flamyoad.tsukiviewer.MyAppPreference
 import com.flamyoad.tsukiviewer.MyApplication
@@ -118,7 +120,8 @@ class CollectionViewModel @Inject constructor(
         return thumbnail
     }
 
-    private fun getThumbnailFromFileExplorer(input: CollectionSearchInput): File {
+    private suspend fun getThumbnailFromFileExplorer(input: CollectionSearchInput): File {
+        if (LibraryFiles.usesTrees) return getThumbnailFromExistingList(libraryBooks(pathDao.getAllBlocking()), input)
         for (dir in input.mustHaveDirs) {
             val pathName = dir.toString()
 
@@ -156,14 +159,14 @@ class CollectionViewModel @Inject constructor(
 
                 val dir = File(fullPath)
 
-                val imageList = dir.listFiles(ImageFileFilter())
+                val imageList = dir.libraryChildren(ImageFileFilter())
                 if (imageList.isNullOrEmpty())
                     continue
 
                 val doujin = dir.toDoujin() ?: continue
 
                 if (doujin.hasFulfilledCriteria(input)) {
-                    return doujin.pic.toFile()
+                    return com.flamyoad.tsukiviewer.utils.FileUtils.getCoverImage(doujin.path)
                 }
             }
         }
@@ -200,7 +203,7 @@ class CollectionViewModel @Inject constructor(
             val doujin = detail.absolutePath.toDoujin() ?: continue
 
             if (doujin.hasFulfilledCriteria(input)) {
-                return doujin.pic.toFile()
+                return com.flamyoad.tsukiviewer.utils.FileUtils.getCoverImage(doujin.path)
             }
         }
 
@@ -213,7 +216,7 @@ class CollectionViewModel @Inject constructor(
     ): File {
         for (doujin in doujinList) {
             if (doujin.hasFulfilledCriteria(input)) {
-                return doujin.pic.toFile()
+                return com.flamyoad.tsukiviewer.utils.FileUtils.getCoverImage(doujin.path)
             }
         }
         return File("")
@@ -234,10 +237,7 @@ class CollectionViewModel @Inject constructor(
         val mustHaveParentDirs = input.mustHaveDirs
         if (mustHaveParentDirs.isNotEmpty()) {
             for (parent in mustHaveParentDirs) {
-                val itemPath = this.path.canonicalPath
-                val parentPath = parent.canonicalPath
-
-                if (itemPath.contains(parentPath)) {
+                if (path.startsWith(parent)) {
                     return true
                 }
             }

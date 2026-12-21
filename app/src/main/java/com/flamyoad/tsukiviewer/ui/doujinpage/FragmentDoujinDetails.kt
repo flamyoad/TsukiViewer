@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.ui.doujinpage
 
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -196,7 +197,7 @@ class FragmentDoujinDetails : Fragment(), SelectSourceListener {
             val dir = File(currentPath ?: "")
 
             binding.txtDirectory.text = dir.absolutePath
-            binding.txtDateModified.text = TimeUtils.getReadableDate(dir.lastModified())
+            binding.txtDateModified.text = TimeUtils.getReadableDate(dir.libraryModified())
 
             if (it == null) {
                 // Show directory name if metadata not yet obtained from API

@@ -1,5 +1,7 @@
 package com.flamyoad.tsukiviewer.ui.reader
 
+import androidx.activity.addCallback
+
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Rect
@@ -83,6 +85,7 @@ class ReaderActivity : LockableActivity(), ViewPagerListener, ReaderTabListener,
         binding = ActivityReaderBinding.inflate(layoutInflater)
         configureFullscreen()
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this) { handleBack() }
         if (savedInstanceState == null) {
             transitionSource = pendingSource
             pendingSource = null
@@ -293,7 +296,7 @@ class ReaderActivity : LockableActivity(), ViewPagerListener, ReaderTabListener,
         return handled
     }
 
-    override fun onBackPressed() {
+    private fun handleBack() {
         if (activeReaderTab()?.dismissPageSidebar() != true) closeReader()
     }
 
