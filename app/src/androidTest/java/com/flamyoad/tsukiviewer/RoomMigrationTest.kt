@@ -32,6 +32,30 @@ class RoomMigrationTest {
     )
 
     @Test
+    fun personalAndPlayLibrariesKeepTheirPaths() {
+        for (version in 9..10) {
+            val name = "migration-$version-to-11"
+            currentSchemas.createDatabase(name, version).use { db ->
+                db.execSQL("INSERT INTO included_path VALUES ('/storage/emulated/0/Download')")
+                db.execSQL("INSERT INTO recent_tabs VALUES (2, 'Book', '/storage/emulated/0/Download/Book', '1.jpg')")
+            }
+            currentSchemas.runMigrationsAndValidate(
+                name, 11, true, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11
+            ).use { db ->
+                db.query("SELECT dir,treeUri FROM included_path").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals("/storage/emulated/0/Download", it.getString(0))
+                    assertTrue(it.isNull(1))
+                }
+                db.query("SELECT dirPath FROM recent_tabs WHERE id=2").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals("/storage/emulated/0/Download/Book", it.getString(0))
+                }
+            }
+        }
+    }
+
+    @Test
     fun migratesVersionFiveToTenWithoutLosingLibraryData() = runBlocking {
         val name = "migration-5-to-10"
         currentSchemas.createDatabase(name, 5).use { db ->
@@ -58,7 +82,7 @@ class RoomMigrationTest {
         }
 
         fun open() = Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10)
+            .addMigrations(AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11)
             .build()
 
         val entry = CoverFingerprintEntry("/library/Untagged", "/library/Untagged/1.png", 1, 50, 1, 12, -31)
@@ -86,7 +110,7 @@ class RoomMigrationTest {
         }
         currentSchemas.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8).close()
         Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10).build().useDatabase { db ->
+            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11).build().useDatabase { db ->
                 val fingerprint = db.coverFingerprintDao().getAll().single()
                 assertEquals(12L, fingerprint.horizontalHash)
                 assertEquals(null, fingerprint.paletteHash)
@@ -116,7 +140,7 @@ class RoomMigrationTest {
         }
         currentSchemas.runMigrationsAndValidate(name, 9, true, AppDatabase.MIGRATION_8_9).close()
         Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10)
+            .addMigrations(AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11)
             .build()
             .useDatabase { db ->
                 val dao = db.recentTabDao()

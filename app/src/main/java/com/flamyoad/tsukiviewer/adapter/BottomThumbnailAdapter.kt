@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.adapter
 
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
@@ -7,7 +8,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.flamyoad.tsukiviewer.R
@@ -76,9 +76,9 @@ class BottomThumbnailAdapter(
         fun bind(file: File, adapterPosition: Int) {
             val glide = Glide.with(itemView)
             if (file.extension.equals("gif", ignoreCase = true)) {
-                glide.asBitmap().load(file.toUri()).into(imageView)
+                glide.asBitmap().load(file.libraryUri()).into(imageView)
             } else {
-                glide.load(file.toUri()).into(imageView)
+                glide.load(file.libraryUri()).into(imageView)
             }
 
             val page = adapterPosition + 1

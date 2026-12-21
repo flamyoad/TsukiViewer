@@ -1,8 +1,11 @@
 package com.flamyoad.tsukiviewer.core.model
 
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryFile
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.net.Uri
 import android.os.Parcelable
-import androidx.core.net.toUri
 import com.flamyoad.tsukiviewer.core.utils.imageExtensions
 import kotlinx.parcelize.Parcelize
 import java.io.File
@@ -43,15 +46,15 @@ data class Doujin(
 
     companion object {
         fun fromFile(currentDir: File, parentDir: File): Doujin? {
-            val fileList = currentDir.listFiles() ?: return null
-            val imageList = fileList.filter { f -> f.extension in imageExtensions }
+            val fileList = currentDir.libraryChildren() ?: return null
+            val imageList = fileList.filter { f -> f.libraryFile && f.extension.lowercase() in imageExtensions }
 
             if (imageList.isNotEmpty()) {
 
-                val coverImage = imageList.first().toUri()
+                val coverImage = imageList.first().libraryUri()
                 val title = currentDir.name
                 val numberOfImages = imageList.size
-                val lastModified = currentDir.lastModified()
+                val lastModified = currentDir.libraryModified()
 
                 val doujin = Doujin(
                     coverImage,

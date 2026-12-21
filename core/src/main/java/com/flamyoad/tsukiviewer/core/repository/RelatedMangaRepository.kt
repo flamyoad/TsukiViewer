@@ -1,5 +1,9 @@
 package com.flamyoad.tsukiviewer.core.repository
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryDirectory
+import com.flamyoad.tsukiviewer.core.storage.libraryFile
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
@@ -336,19 +340,19 @@ internal suspend fun discoverLibraryCovers(roots: List<File>): Map<File, File> {
             val directory = pending.removeLast().canonicalOrNull() ?: continue
             if (!directory.startsWith(root) || !visited.add(directory)) continue
             val files = try {
-                directory.listFiles()
+                directory.libraryChildren()
             } catch (_: SecurityException) {
                 null
             } ?: continue
             var cover: File? = null
             for (file in files) {
                 context.ensureActive()
-                if (file.isDirectory) {
+                if (file.libraryDirectory) {
                     pending.add(file)
                 } else if (
                     file.extension.lowercase(Locale.ROOT) in imageExtensions &&
                     (cover == null || pageOrder.compare(file, cover) < 0) &&
-                    file.isFile && file.canRead()
+                    file.libraryFile && (LibraryFiles.usesTrees || file.canRead())
                 ) {
                     cover = file
                 }
@@ -360,7 +364,7 @@ internal suspend fun discoverLibraryCovers(roots: List<File>): Map<File, File> {
 }
 
 private fun File.canonicalOrNull(): File? = try {
-    canonicalFile
+    if (LibraryFiles.usesTrees) this else canonicalFile
 } catch (_: IOException) {
     null
 } catch (_: SecurityException) {

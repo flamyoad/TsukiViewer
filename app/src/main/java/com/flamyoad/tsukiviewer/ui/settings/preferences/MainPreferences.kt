@@ -74,6 +74,7 @@ class MainPreferences : PreferenceFragmentCompat(), SharedPreferences.OnSharedPr
         }
 
         useComposeUiSwitch = findPreference(PreferenceKeys.USE_COMPOSE_UI)
+        useComposeUiSwitch?.isVisible = !com.flamyoad.tsukiviewer.USE_SAF
         useComposeUiSwitch?.setOnPreferenceChangeListener { _, newValue ->
             val useComposeUi = newValue as Boolean
             sharedPrefs.edit(commit = true) { putBoolean(PreferenceKeys.USE_COMPOSE_UI, useComposeUi) }

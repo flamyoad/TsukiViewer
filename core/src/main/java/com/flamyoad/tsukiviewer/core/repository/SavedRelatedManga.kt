@@ -1,5 +1,9 @@
 package com.flamyoad.tsukiviewer.core.repository
 
+import com.flamyoad.tsukiviewer.core.storage.libraryDirectory
+import com.flamyoad.tsukiviewer.core.storage.libraryFile
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.librarySize
 import com.flamyoad.tsukiviewer.core.model.DoujinDetailsWithTags
 import com.flamyoad.tsukiviewer.core.model.RelatedMangaCacheEntry
 import org.json.JSONArray
@@ -24,7 +28,7 @@ internal fun relatedLibraryKey(roots: List<File>, metadata: Collection<DoujinDet
     append(roots.size.toString())
     roots.sortedBy { it.path }.forEach {
         append(it.path)
-        append(it.lastModified().toString())
+        append(it.libraryModified().toString())
     }
     append(metadata.size.toString())
     metadata.sortedBy { it.doujinDetails.absolutePath.path }.forEach {
@@ -52,14 +56,14 @@ internal fun saveRelatedManga(
     for (match in results.matches) {
         matches.put(JSONObject().apply {
             put("directory", match.directory.path)
-            put("directoryModified", match.directory.lastModified())
+            put("directoryModified", match.directory.libraryModified())
             put("cover", fileStamp(match.cover))
             put("title", match.title)
             put("reason", match.reason.name)
         })
     }
     val payload = JSONObject().apply {
-        put("sourceModified", source.lastModified())
+        put("sourceModified", source.libraryModified())
         if (sourceCover != null) put("sourceCover", fileStamp(sourceCover))
         put("canSearchMore", results.canSearchMore)
         put("matches", matches)
@@ -70,7 +74,7 @@ internal fun saveRelatedManga(
 internal fun RelatedMangaCacheEntry.restore(source: File): RelatedMangaResults? {
     try {
         val json = JSONObject(payload)
-        if (!source.isDirectory || source.lastModified() != json.getLong("sourceModified")) return null
+        if (!source.libraryDirectory || source.libraryModified() != json.getLong("sourceModified")) return null
         if (json.has("sourceCover") && validFile(json.getJSONObject("sourceCover")) == null) return null
 
         val matches = json.getJSONArray("matches")
@@ -78,7 +82,7 @@ internal fun RelatedMangaCacheEntry.restore(source: File): RelatedMangaResults? 
             matches = List(matches.length()) { index ->
                 val item = matches.getJSONObject(index)
                 val directory = File(item.getString("directory"))
-                if (!directory.isDirectory || directory.lastModified() != item.getLong("directoryModified")) return null
+                if (!directory.libraryDirectory || directory.libraryModified() != item.getLong("directoryModified")) return null
                 RelatedManga(
                     directory,
                     validFile(item.getJSONObject("cover")) ?: return null,
@@ -99,10 +103,10 @@ internal fun RelatedMangaCacheEntry.restore(source: File): RelatedMangaResults? 
 
 private fun fileStamp(file: File) = JSONObject().apply {
     put("path", file.path)
-    put("modified", file.lastModified())
-    put("size", file.length())
+    put("modified", file.libraryModified())
+    put("size", file.librarySize())
 }
 
 private fun validFile(stamp: JSONObject): File? = File(stamp.getString("path")).takeIf {
-    it.isFile && it.lastModified() == stamp.getLong("modified") && it.length() == stamp.getLong("size")
+    it.libraryFile && it.libraryModified() == stamp.getLong("modified") && it.librarySize() == stamp.getLong("size")
 }

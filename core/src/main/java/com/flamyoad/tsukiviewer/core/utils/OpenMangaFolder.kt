@@ -1,5 +1,8 @@
 package com.flamyoad.tsukiviewer.core.utils
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryDirectory
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -15,13 +18,13 @@ import java.io.IOException
 
 fun openMangaFolder(context: Context, path: String?) {
     val folder = path?.takeIf(String::isNotBlank)?.let(::File)
-    if (folder == null || !folder.isDirectory) {
+    if (folder == null || !folder.libraryDirectory) {
         Toast.makeText(context, R.string.manga_folder_missing, Toast.LENGTH_SHORT).show()
         return
     }
 
     val uri = try {
-        sharedStorageDocumentUri(context, folder.canonicalFile)
+        if (LibraryFiles.usesTrees) folder.libraryUri() else sharedStorageDocumentUri(context, folder.canonicalFile)
     } catch (_: IOException) {
         null
     }
@@ -29,6 +32,7 @@ fun openMangaFolder(context: Context, path: String?) {
         val viewFolder = Intent(Intent.ACTION_VIEW).setDataAndType(
             uri, DocumentsContract.Document.MIME_TYPE_DIR
         )
+        if (LibraryFiles.usesTrees) viewFolder.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         if (context.tryStartFileBrowser(viewFolder)) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -1,8 +1,9 @@
 package com.flamyoad.tsukiviewer.ui.doujinpage
 
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.app.Application
 import android.net.Uri
-import androidx.core.net.toUri
 import androidx.lifecycle.*
 import androidx.preference.PreferenceManager
 import com.flamyoad.tsukiviewer.MyAppPreference
@@ -112,7 +113,7 @@ class DoujinViewModel @Inject constructor(
 
         viewModelScope.launch {
             withContext(Dispatchers.Default) {
-                val fetchedImages = dir.listFiles(ImageFileFilter())
+                val fetchedImages = dir.libraryChildren(ImageFileFilter())
 
                 /*
                     sortedBy { x -> x.name } will return the following wrong result:
@@ -127,7 +128,7 @@ class DoujinViewModel @Inject constructor(
                     Sort filenames in directory in ascending order [duplicate]
                     https://stackoverflow.com/questions/33159106/sort-filenames-in-directory-in-ascending-order
                 */
-                if (fetchedImages == null) {
+                if (fetchedImages.isNullOrEmpty()) {
                     withContext(Dispatchers.Main) {
                         directoryNoLongerExists.value = true
                     }
@@ -159,7 +160,7 @@ class DoujinViewModel @Inject constructor(
                 withContext(Dispatchers.Main) {
                     imageList.value = sortedImages.toList()
 
-                    val firstImage = sortedImages.first().toUri()
+                    val firstImage = sortedImages.first().libraryUri()
                     coverImage.value = firstImage
                 }
             }

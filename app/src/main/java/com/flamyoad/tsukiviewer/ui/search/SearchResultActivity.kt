@@ -1,5 +1,7 @@
 package com.flamyoad.tsukiviewer.ui.search
 
+import androidx.activity.addCallback
+
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -67,6 +69,7 @@ class SearchResultActivity : LockableActivity(),
         super.onCreate(savedInstanceState)
         binding = ActivitySearchResultBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this) { handleExitActivity() }
 
         initRecyclerView(appPreference.getDoujinViewMode())
         initToolbar()
@@ -99,11 +102,6 @@ class SearchResultActivity : LockableActivity(),
             XmlGrid.LIBRARY, adapter.getViewMode(), landscape, manager.spanCount
         )
         recycler.gridPinch.restoreSpanCount(span)
-    }
-
-    override fun onBackPressed() {
-        super.onBackPressed()
-        handleExitActivity()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

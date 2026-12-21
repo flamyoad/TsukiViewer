@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import com.flamyoad.tsukiviewer.MyApplication
 import com.flamyoad.tsukiviewer.R
-import com.flamyoad.tsukiviewer.ui.R as UiR
+import com.flamyoad.tsukiviewer.core.R as CoreR
 
 /** Keeps the current activity and its navigation state behind the unlock screen. */
 abstract class LockableActivity : AppCompatActivity() {
@@ -69,7 +69,7 @@ abstract class LockableActivity : AppCompatActivity() {
     internal fun showAppLockTimeoutPicker() {
         val options = AppLockTimeout.entries
         AlertDialog.Builder(this)
-            .setTitle(UiR.string.app_lock_timeout)
+            .setTitle(CoreR.string.app_lock_timeout)
             .setSingleChoiceItems(
                 options.map { getText(it.label) }.toTypedArray(),
                 options.indexOf(appLock.timeout.value)

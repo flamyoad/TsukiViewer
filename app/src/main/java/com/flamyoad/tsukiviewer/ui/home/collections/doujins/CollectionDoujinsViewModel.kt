@@ -1,11 +1,15 @@
 package com.flamyoad.tsukiviewer.ui.home.collections.doujins
 
+import com.flamyoad.tsukiviewer.core.storage.LibraryFiles
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
+import com.flamyoad.tsukiviewer.core.storage.libraryBooks
 import android.app.Application
 import android.content.ContentResolver
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContentResolverCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -118,6 +122,10 @@ class CollectionDoujinsViewModel @Inject constructor(
 
     private suspend fun searchFromFileExplorer(titleFilters: List<String>) {
         val includedDirs = pathDao.getAllBlocking()
+        if (LibraryFiles.usesTrees) {
+            searchFromExistingList(libraryBooks(includedDirs))
+            return
+        }
         for (dir in includedDirs) {
             val pathName = dir.toString()
 
@@ -160,14 +168,14 @@ class CollectionDoujinsViewModel @Inject constructor(
                 if (idSet.add(parentId)) {
                     val doujinDir = File(fullPath)
 
-                    val imageList = doujinDir.listFiles(ImageFileFilter())
+                    val imageList = doujinDir.libraryChildren(ImageFileFilter())
 
                     if (!imageList.isNullOrEmpty()) {
                         val doujin = Doujin(
-                            pic = imageList.first().toUri(),
+                            pic = imageList.first().libraryUri(),
                             title = doujinDir.name,
                             path = doujinDir,
-                            lastModified = doujinDir.lastModified(),
+                            lastModified = doujinDir.libraryModified(),
                             numberOfItems = imageList.size
                         )
                         postResult(doujin)
@@ -328,9 +336,7 @@ class CollectionDoujinsViewModel @Inject constructor(
         val mustHaveParentDirs = mustHaveDirs
         if (mustHaveParentDirs.isNotEmpty()) {
             for (parent in mustHaveParentDirs) {
-                val itemPath = this.path.canonicalPath
-                val parentPath = parent.canonicalPath
-                if (itemPath.contains(parentPath)) {
+                if (path.startsWith(parent)) {
                     return true
                 }
             }

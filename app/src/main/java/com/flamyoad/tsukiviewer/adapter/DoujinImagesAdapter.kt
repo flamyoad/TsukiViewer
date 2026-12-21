@@ -1,5 +1,7 @@
 package com.flamyoad.tsukiviewer.adapter
 
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.libraryUri
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,7 +11,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -126,7 +127,7 @@ class DoujinImagesAdapter(
 
         try {
             val intent = Intent()
-            val uri = Uri.fromFile(file)
+            val uri = file.libraryUri()
 
             intent.apply {
                 flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -152,7 +153,7 @@ class DoujinImagesAdapter(
             }
             imageView.transitionName = ReaderActivity.pageTransitionName(file)
             Glide.with(itemView.context)
-                .load(file.toUri())
+                .load(file.libraryUri())
                 .skipMemoryCache(true)
                 .transition(withCrossFade())
                 .into(imageView)
@@ -171,12 +172,12 @@ class DoujinImagesAdapter(
         fun bind(file: File) {
             imageView.transitionName = ReaderActivity.pageTransitionName(file)
             Glide.with(itemView.context)
-                .load(file.toUri())
+                .load(file.libraryUri())
                 .transition(withCrossFade())
                 .into(imageView)
 
             txtName.text = file.name
-            txtDate.text = TimeUtils.getReadableDate(file.lastModified())
+            txtDate.text = TimeUtils.getReadableDate(file.libraryModified())
         }
 
         fun recycle() {

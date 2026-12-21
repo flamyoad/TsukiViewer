@@ -1,5 +1,8 @@
 package com.flamyoad.tsukiviewer.core.repository
 
+import com.flamyoad.tsukiviewer.core.storage.libraryModified
+import com.flamyoad.tsukiviewer.core.storage.librarySize
+import com.flamyoad.tsukiviewer.core.storage.decodeLibraryBitmap
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -125,8 +128,8 @@ internal class CoverFingerprints(
 
         fun fingerprint(directory: File, cover: File): CoverSignature? {
             context.ensureActive()
-            val modified = cover.lastModified()
-            val length = cover.length()
+            val modified = cover.libraryModified()
+            val length = cover.librarySize()
             if (length == 0L) return null
             val entry = saved[directory.path]
             if (entry != null && entry.coverPath == cover.path &&
@@ -140,7 +143,7 @@ internal class CoverFingerprints(
             }
 
             val result = decode(cover) { model.value?.fingerprint(it) }
-            if (cover.lastModified() != modified || cover.length() != length) return null
+            if (cover.libraryModified() != modified || cover.librarySize() != length) return null
             updates.add(
                 CoverFingerprintEntry(
                     directory.path, cover.path, modified, length, ALGORITHM_VERSION,
@@ -189,7 +192,7 @@ internal class CoverFingerprints(
 
     private fun decode(cover: File, embedCharacter: (Bitmap) -> ByteArray?): CoverSignature? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(cover.path, bounds)
+        cover.decodeLibraryBitmap(bounds)
         if (bounds.outWidth < GRID_SIZE || bounds.outHeight < GRID_SIZE) return null
 
         val options = BitmapFactory.Options().apply {
@@ -197,7 +200,7 @@ internal class CoverFingerprints(
                 (maxOf(bounds.outWidth, bounds.outHeight) / MAX_DECODE_SIZE).coerceAtLeast(1)
             )
         }
-        val bitmap = BitmapFactory.decodeFile(cover.path, options) ?: return null
+        val bitmap = cover.decodeLibraryBitmap(options) ?: return null
         val thumbnail = Bitmap.createScaledBitmap(bitmap, GRID_SIZE, GRID_SIZE, true)
         return try {
             val pixels = IntArray(GRID_SIZE * GRID_SIZE)

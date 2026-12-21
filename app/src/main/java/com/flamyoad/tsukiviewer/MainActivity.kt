@@ -1,5 +1,13 @@
 package com.flamyoad.tsukiviewer
 
+import androidx.activity.addCallback
+
+import androidx.lifecycle.lifecycleScope
+import com.flamyoad.tsukiviewer.core.db.AppDatabase
+import com.flamyoad.tsukiviewer.ui.settings.includedfolders.IncludedFolderActivity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.lifecycle.asFlow
 import android.animation.AnimatorInflater
 import android.content.DialogInterface
 import android.content.Intent
@@ -40,6 +48,7 @@ class MainActivity : LockableActivity(), NavigationView.OnNavigationItemSelected
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this) { handleBack() }
 
         setSupportActionBar(binding.toolbar)
 
@@ -61,6 +70,30 @@ class MainActivity : LockableActivity(), NavigationView.OnNavigationItemSelected
 
         if (savedInstanceState == null) {
             addFragment(LocalDoujinsFragment.newInstance(), LocalDoujinsFragment.APPBAR_TITLE)
+        }
+    }
+
+    private var checkedFolders = false
+
+    override fun onAppUnlocked() {
+        if (!USE_SAF || checkedFolders) return
+        checkedFolders = true
+        lifecycleScope.launch {
+            val folders = AppDatabase.getInstance(application).includedFolderDao().getAll().asFlow().first()
+            val grants = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }
+            val prefs = getSharedPreferences("folder_access", MODE_PRIVATE)
+            val missing = folders.any { it.treeUri != null && it.treeUri !in grants }
+            val legacy = folders.any { it.treeUri == null } && !prefs.getBoolean("explained", false)
+            if ((!legacy && !missing) || appLock.isLocked || isFinishing) return@launch
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle(R.string.tree_title)
+                .setMessage(R.string.tree_message)
+                .setPositiveButton(R.string.tree_manage) { _, _ ->
+                    startActivity(Intent(this@MainActivity, IncludedFolderActivity::class.java))
+                }
+                .setNegativeButton(R.string.tree_later, null)
+                .show()
+            prefs.edit().putBoolean("explained", true).apply()
         }
     }
 
@@ -193,7 +226,7 @@ class MainActivity : LockableActivity(), NavigationView.OnNavigationItemSelected
         binding.appbarLayout.stateListAnimator = AnimatorInflater.loadStateListAnimator(this, R.animator.appbar_elevation_on)
     }
 
-    override fun onBackPressed() {
+    private fun handleBack() {
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
             return

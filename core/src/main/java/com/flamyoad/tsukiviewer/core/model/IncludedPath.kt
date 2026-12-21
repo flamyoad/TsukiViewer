@@ -9,5 +9,7 @@ import java.io.File
 
 data class IncludedPath(
     @PrimaryKey
-    val dir: File
+    val dir: File,
+    // Null for personal folders and for legacy Play folders awaiting reconnection.
+    val treeUri: String? = null
 )

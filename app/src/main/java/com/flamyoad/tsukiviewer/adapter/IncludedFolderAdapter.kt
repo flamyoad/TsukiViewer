@@ -75,7 +75,10 @@ class IncludedFolderAdapter(private val listener: RemoveFolderListener) :
         }
     }
 
-    fun setList(list: List<IncludedPath>) {
+    private var grants = emptySet<String>()
+
+    fun setList(list: List<IncludedPath>, grants: Set<String>) {
+        this.grants = grants
         folderList = list
         notifyDataSetChanged()
     }
@@ -85,7 +88,14 @@ class IncludedFolderAdapter(private val listener: RemoveFolderListener) :
         private val btnDelete: ImageButton = itemView.findViewById(R.id.btnDelete)
 
         fun bind(path: IncludedPath) {
-            txtDirectory.text = path.dir.canonicalPath
+            if (!com.flamyoad.tsukiviewer.USE_SAF) {
+                txtDirectory.text = path.dir.path
+                return
+            }
+            val connected = path.treeUri in grants
+            val status = if (connected) R.string.tree_connected else R.string.tree_reconnect
+            txtDirectory.text = itemView.context.getString(status, path.dir.path)
+            itemView.setOnClickListener { listener.reconnect(path) }
         }
     }
 }

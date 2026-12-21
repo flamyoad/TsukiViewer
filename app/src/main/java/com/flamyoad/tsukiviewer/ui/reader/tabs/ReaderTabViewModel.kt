@@ -1,5 +1,6 @@
 package com.flamyoad.tsukiviewer.ui.reader.tabs
 
+import com.flamyoad.tsukiviewer.core.storage.libraryChildren
 import android.app.Application
 import androidx.lifecycle.*
 import com.flamyoad.tsukiviewer.MyAppPreference
@@ -85,7 +86,11 @@ class ReaderTabViewModel @Inject constructor(
         viewModelScope.launch {
             withContext(Dispatchers.Default) {
                 // If fetchedImages is null means directory has been renamed or deleted
-                val fetchedImages = dir.listFiles(ImageFileFilter()) ?: return@withContext
+                val fetchedImages = dir.libraryChildren(ImageFileFilter())
+                if (fetchedImages.isNullOrEmpty()) {
+                    directoryNoLongerExists.postValue(true)
+                    return@withContext
+                }
 
                 Arrays.sort(fetchedImages, object : Comparator<File> {
                     private val NATURAL_SORT: Comparator<String> =
